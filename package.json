@@ -1,0 +1,41 @@
+{
+  "author": "URSAprotocol",
+  "dependencies": {
+    "@concordium/web-sdk": "^12.1.0",
+    "@x402/concordium": "^2.32.0",
+    "@x402/core": "^2.32.0",
+    "@x402/express": "^2.32.0",
+    "@x402/fetch": "^2.32.0",
+    "express": "^5.3.0"
+  },
+  "description": "VeriFact \u2014 a pay-per-fact agent on Concordium testnet. Buyers verify the seller in the CIS-8004 Agent Registry before paying 0.01 test CCD per fact over x402, with fees sponsored by a self-hosted facilitator.",
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  },
+  "keywords": [
+    "concordium",
+    "x402",
+    "agent-registry",
+    "cis-8004",
+    "encode",
+    "hackathon"
+  ],
+  "license": "MIT",
+  "name": "verifact",
+  "private": true,
+  "scripts": {
+    "build": "tsc --noEmit",
+    "buyer": "tsx src/buyer.ts",
+    "check-setup": "tsx scripts/check-setup.ts",
+    "demo": "tsx scripts/demo.ts",
+    "register-agent": "tsx scripts/register-agent.ts",
+    "seller": "tsx src/seller.ts",
+    "smoke-test": "tsx scripts/smoke-test.ts",
+    "verify-seller": "tsx scripts/verify-seller.ts"
+  },
+  "type": "module",
+  "version": "1.0.0"
+}
