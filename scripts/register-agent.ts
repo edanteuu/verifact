@@ -30,7 +30,7 @@ import {
 import {
   getBalanceMicroCcd,
   getReceiveName,
-  makeGrpcClient,
+  resolveGrpcClient,
   roleKeys,
   sendUpdateContract,
 } from '../src/chain.js';
@@ -113,7 +113,12 @@ async function phase2(): Promise<void> {
   const cardHash = sha256Hex(existingCard);
   console.log(`[register] phase 2 — card SHA-256: ${cardHash}`);
 
-  const client = makeGrpcClient();
+  const client = await resolveGrpcClient();
+  if (!client) {
+    throw new Error(
+      'testnet node unreachable on both gRPC transports (native + gRPC-web) — check network/firewall for grpc.testnet.concordium.com:20000',
+    );
+  }
   const balance = await getBalanceMicroCcd(client, sellerKeys.address);
   console.log(`[register] seller balance: ${(Number(balance) / 1e6).toFixed(2)} test CCD`);
   if (balance < 1_000_000n) {
