@@ -22,7 +22,7 @@ import { x402ResourceServer } from '@x402/core/server';
 import { paymentMiddleware } from '@x402/express';
 import { ExactConcordiumScheme as ServerScheme } from '@x402/concordium/exact/server';
 import { CONCORDIUM_TESTNET_CAIP2 } from '@x402/concordium';
-import { makeGrpcClient, roleKeys } from './chain.js';
+import { resolveGrpcClient, roleKeys } from './chain.js';
 import { DEFAULT_SELLER_PORT, FACT_PRICE_DISPLAY, FACT_PRICE_MICROCCD, TESTNET_CAIP2 } from './config.js';
 import { loadEnv, requiredEnv } from './env.js';
 import { fetchFact, FACT_NAMES, isFactName } from './facts.js';
@@ -52,13 +52,12 @@ const cardUrl = requiredEnv('AGENT_CARD_URL');
 const app = express();
 app.use(express.json());
 
-// gRPC client for the block-height fact (may be null if the node is
-// unreachable at boot — that fact then fails honestly per-request).
-let grpc: ReturnType<typeof makeGrpcClient> | null = null;
-try {
-  grpc = makeGrpcClient();
-} catch (err) {
-  console.warn('[seller] testnet node client unavailable at boot:', (err as Error).message);
+// gRPC client for the block-height fact. resolveGrpcClient probes the
+// native transport and falls back to gRPC-web; null means the node is
+// unreachable from this machine — that fact then fails honestly (502).
+const grpc = await resolveGrpcClient();
+if (!grpc) {
+  console.warn('[seller] testnet node unreachable on both gRPC transports — block-height fact will 502 until fixed');
 }
 
 const facilitator = new LocalFacilitatorClient(facilitatorKeys);
@@ -161,10 +160,18 @@ app.get('/health', async (_req, res) => {
   res.json({ ok: true, agent: 'VeriFact', network: 'testnet', seller: sellerKeys.address });
 });
 
-app.listen(port, () => {
+const server = app.listen(port, () => {
   console.log(`[seller] VeriFact listening on ${baseUrl}`);
   console.log(`[seller] payTo (seller): ${sellerKeys.address}`);
   console.log(`[seller] facilitator (sponsors fees): ${facilitatorKeys.address}`);
   console.log(`[seller] price per fact: ${FACT_PRICE_DISPLAY}`);
   console.log(`[seller] agent card: ${cardUrl}`);
 });
+
+// Graceful shutdown so demo/test runners never leave the port bound.
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  process.on(signal, () => {
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 3_000).unref();
+  });
+}
