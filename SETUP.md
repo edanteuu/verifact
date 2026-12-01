@@ -138,7 +138,7 @@ transaction hashes, their CCDExplorer links, and the receipt log entries.
 
 | Symptom | Likely cause / fix |
 |---|---|
-| `check-setup`: node unreachable | No network or the public node is down; retry. The code falls back to the grpc-web (fetch) transport if `CONCORDIUM_GRPC_TRANSPORT=web` is set in `.env`. |
+| `check-setup`: node unreachable | No network, the public node is down, or a firewall/proxy blocks `grpc.testnet.concordium.com:20000`. The code probes native gRPC first and falls back to the gRPC-web transport automatically; if both fail, check the network and retry. |
 | Balance is 0 after faucet | Faucet is once per account and takes a few seconds; check the address matches the account; re-run `check-setup`. |
 | `register-agent` phase 2 can't find the token | The indexer lags a few seconds behind finality; the script polls — wait for it to finish rather than re-running. |
 | `verify-seller` reports card hash mismatch | The file at `AGENT_CARD_URL` is not the exact bytes that were hashed (e.g. the rebuilt card wasn't pushed, or GitHub served a cached copy). Re-push and re-check. |
