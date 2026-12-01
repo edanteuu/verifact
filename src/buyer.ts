@@ -26,7 +26,7 @@ import { ExactConcordiumScheme } from '@x402/concordium/exact/client';
 import { CONCORDIUM_TESTNET_CAIP2 } from '@x402/concordium';
 import { EXPLORER_TX, TESTNET_CAIP2 } from './config.js';
 import { loadEnv, requiredEnv } from './env.js';
-import { badgeCheck, listAgentsByOwner, verifySellerCard } from './registry.js';
+import { badgeCheck, fetchWithRetry, listAgentsByOwner, verifySellerCard } from './registry.js';
 import { roleKeys } from './chain.js';
 import { FACT_NAMES, isFactName, type FactName } from './facts.js';
 
@@ -47,7 +47,15 @@ async function main(): Promise<void> {
   console.log(`[buyer] fact wanted: ${factName}`);
   console.log(`[buyer] seller endpoint: ${sellerBase}/facts/${factName}`);
   console.log('[buyer] step 1/4 — fetch seller Agent Card...');
-  const cardRes = await fetch(cardUrl, { signal: AbortSignal.timeout(15_000) });
+  let cardRes: Response;
+  try {
+    cardRes = await fetchWithRetry(cardUrl);
+  } catch (err) {
+    console.error(
+      `[buyer] REFUSED: could not fetch agent card after retries (${(err as Error).message}). Not paying.`,
+    );
+    process.exit(1);
+  }
   if (!cardRes.ok) {
     console.error(`[buyer] REFUSED: agent card URL returned HTTP ${cardRes.status}. Not paying.`);
     process.exit(1);
