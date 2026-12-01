@@ -34,6 +34,7 @@
     "register-agent": "tsx scripts/register-agent.ts",
     "seller": "tsx src/seller.ts",
     "smoke-test": "tsx scripts/smoke-test.ts",
+    "test:local": "tsx scripts/local-test.ts",
     "verify-seller": "tsx scripts/verify-seller.ts"
   },
   "type": "module",
