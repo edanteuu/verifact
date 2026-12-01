@@ -9,7 +9,7 @@
  *   npm run verify-seller
  */
 import { loadEnv, requiredEnv } from '../src/env.js';
-import { badgeCheck, listAgentsByOwner, verifySellerCard } from '../src/registry.js';
+import { badgeCheck, fetchWithRetry, listAgentsByOwner, verifySellerCard } from '../src/registry.js';
 import { roleKeys } from '../src/chain.js';
 
 loadEnv();
@@ -20,7 +20,13 @@ async function main(): Promise<void> {
   let ok = true;
 
   console.log('[verify] 1/4 — fetch Agent Card...');
-  const cardRes = await fetch(cardUrl, { signal: AbortSignal.timeout(15_000) });
+  let cardRes: Response;
+  try {
+    cardRes = await fetchWithRetry(cardUrl);
+  } catch (err) {
+    console.error(`[verify] FAIL: could not fetch card after retries (${(err as Error).message})`);
+    process.exit(1);
+  }
   if (!cardRes.ok) {
     console.error(`[verify] FAIL: card URL HTTP ${cardRes.status}`);
     process.exit(1);
