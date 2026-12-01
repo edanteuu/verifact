@@ -8,7 +8,7 @@
  * funded (>= 1 CCD) -> seller registered in CIS-8004 (if not, points at
  * the register script) -> card URL serves the exact registered bytes.
  */
-import { getBalanceMicroCcd, getFinalizedBlockHeight, makeGrpcClient, roleKeys } from '../src/chain.js';
+import { getBalanceMicroCcd, getFinalizedBlockHeight, resolveGrpcClient, roleKeys } from '../src/chain.js';
 import { loadEnv, requiredEnv } from '../src/env.js';
 import { listAgentsByOwner, verifySellerCard } from '../src/registry.js';
 
@@ -49,14 +49,17 @@ async function main(): Promise<void> {
   }
 
   console.log('[setup] testnet node...');
-  let client;
+  const client = await resolveGrpcClient();
+  if (!client) {
+    fail('testnet node unreachable on both gRPC transports (native + gRPC-web)');
+    console.log('  hint: check network/firewall for grpc.testnet.concordium.com:20000, then retry');
+    process.exit(1);
+  }
   try {
-    client = makeGrpcClient();
     const height = await getFinalizedBlockHeight(client);
     pass(`node reachable, last finalized block ${height}`);
   } catch (err) {
     fail(`testnet node unreachable: ${(err as Error).message}`);
-    console.log('  hint: try CONCORDIUM_GRPC_TRANSPORT=web (fetch-based gRPC-web client)');
     process.exit(1);
   }
 
