@@ -11,7 +11,7 @@
  *
  * The seller must already be registered (npm run verify-seller green).
  */
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { loadEnv } from '../src/env.js';
 import { FACT_NAMES } from '../src/facts.js';
 
@@ -26,6 +26,32 @@ function run(cmd: string, args: string[], inherit = true): Promise<number> {
     child.on('error', reject);
     child.on('exit', (code) => resolve(code ?? 1));
   });
+}
+
+/**
+ * Kill a spawned process AND its children. `npx tsx` wraps the real node
+ * server in two layers, and a plain SIGTERM to the wrapper leaves the
+ * server holding the port (observed 2 Dec 2026). POSIX: signal the whole
+ * process group (seller is spawned detached). Windows: taskkill /T.
+ */
+async function killTree(child: ChildProcess): Promise<void> {
+  if (!child.pid || child.exitCode !== null) return;
+  const pid = child.pid;
+  if (process.platform === 'win32') {
+    spawnSync('taskkill', ['/pid', String(pid), '/T', '/F'], { stdio: 'ignore' });
+    return;
+  }
+  try {
+    process.kill(-pid, 'SIGTERM');
+  } catch {
+    try { child.kill('SIGTERM'); } catch { /* already gone */ }
+  }
+  await new Promise((r) => setTimeout(r, 2_000));
+  try {
+    process.kill(-pid, 'SIGKILL');
+  } catch {
+    try { child.kill('SIGKILL'); } catch { /* already gone */ }
+  }
 }
 
 async function waitForHealth(timeoutMs = 30_000): Promise<void> {
@@ -54,6 +80,7 @@ async function main(): Promise<void> {
   console.log('[demo] step 1 — starting seller...');
   const seller: ChildProcess = spawn('npx', ['tsx', 'src/seller.ts'], {
     stdio: 'inherit',
+    detached: process.platform !== 'win32',
   });
   try {
     await waitForHealth();
@@ -71,7 +98,7 @@ async function main(): Promise<void> {
     console.log(JSON.stringify(receipts, null, 2));
     console.log('\n[demo] DONE ✔ — every fact was verified, paid (0.01 test CCD), and settled on-chain.');
   } finally {
-    seller.kill('SIGTERM');
+    await killTree(seller);
   }
 }
 
