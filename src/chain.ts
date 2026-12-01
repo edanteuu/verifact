@@ -48,6 +48,39 @@ export function makeGrpcClient(transport?: GrpcTransport): ConcordiumGRPCClient 
   );
 }
 
+let resolvedClient: ConcordiumGRPCClient | null | undefined;
+
+/**
+ * Resolve a WORKING testnet client: probe native gRPC first, fall back
+ * to the fetch-based gRPC-web transport (some networks/proxies block
+ * native gRPC or port 20000). An explicit CONCORDIUM_GRPC_TRANSPORT
+ * env var overrides the probe order. Returns null if neither transport
+ * can reach the node — callers fail honestly in that case.
+ */
+export async function resolveGrpcClient(): Promise<ConcordiumGRPCClient | null> {
+  if (resolvedClient !== undefined) return resolvedClient;
+  const forced = process.env.CONCORDIUM_GRPC_TRANSPORT;
+  const order: GrpcTransport[] =
+    forced === 'web' ? ['web'] : forced === 'node' ? ['node'] : ['node', 'web'];
+  for (const t of order) {
+    try {
+      const client = makeGrpcClient(t);
+      await Promise.race([
+        client.getConsensusStatus(),
+        new Promise<never>((_, rej) =>
+          setTimeout(() => rej(new Error('probe timeout')), 15_000),
+        ),
+      ]);
+      resolvedClient = client;
+      return client;
+    } catch {
+      // try the next transport
+    }
+  }
+  resolvedClient = null;
+  return null;
+}
+
 export interface RoleKeys {
   address: string;
   privateKey: string; // hex Ed25519 key from the wallet's key export
