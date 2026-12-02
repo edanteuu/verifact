@@ -31,6 +31,7 @@
     "buyer": "tsx src/buyer.ts",
     "check-setup": "tsx scripts/check-setup.ts",
     "demo": "tsx scripts/demo.ts",
+    "demo:refusals": "tsx scripts/demo-refusals.ts",
     "register-agent": "tsx scripts/register-agent.ts",
     "seller": "tsx src/seller.ts",
     "smoke-test": "tsx scripts/smoke-test.ts",
