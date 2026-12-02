@@ -43,18 +43,35 @@ buyer printed) — visible on-chain proof the payment happened.
 ## 0:25–0:40 — The refusal cases (why verification matters)
 
 ```bash
-npm run buyer block-height http://localhost:3002
+npm run demo:refusals
 ```
 
-Buyer prints `[buyer] REFUSED: no Active CIS-8004 agent found for owner
-<address>. Not paying.` and exits without sending anything. (For the
-video, run this against a second seller instance on port 3002 serving a
-card whose hash does not match its registration, to show the tamper case
-too: `[buyer] REFUSED: card hash mismatch — card may have been tampered
-with. Not paying.`)
+One command runs the real buyer against three hostile setups and asserts
+it refuses before paying, each time printing the `REFUSED: … Not paying.`
+line on camera:
 
-Voiceover: "An unregistered seller, or a tampered card, gets no money.
-The check happens before any payment is constructed."
+1. **Unregistered seller** — `REFUSED: no Active CIS-8004 agent found for
+   owner <address>. Not paying.`
+2. **Impersonated card URL** (a tampered card served from the wrong host)
+   — `REFUSED: on-chain agent_uri (…) != expected card URL (…). Not paying.`
+3. **Card URL gone (404)** — `REFUSED: agent card URL returned HTTP 404.
+   Not paying.`
+
+For the fourth case — the hosted card itself altered at the registered
+URL, refused at the SHA-256 step (`REFUSED: card hash mismatch — card may
+have been tampered with. Not paying.`) — coordinate the tamper push with
+Muse during the recording session, then run:
+
+```bash
+npm run demo:refusals -- --hash-mismatch
+```
+
+Muse restores the real card afterwards; `npm run verify-seller` must be
+green again before the happy-path segment is recorded (or record the
+happy path first, then the tamper case last).
+
+Voiceover: "An unregistered seller, an impersonated card, or a tampered
+card gets no money. The check happens before any payment is constructed."
 
 ## 0:40–0:55 — The other two facts + audit trail
 
